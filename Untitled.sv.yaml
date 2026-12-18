@@ -1,0 +1,87 @@
+name: HAMBURG_INSIGHTS_SV
+description: Daily food truck sales and order counts in Hamburg, Germany, joined with daily Hamburg weather (temperature, precipitation, wind speed) to analyze how weather affects sales.
+tables:
+  - name: SALES_HAMBURG
+    description: One row per day of aggregated Tasty Bytes food truck sales in Hamburg. ORDER_DATE is not unique on its own and joins to weather by date.
+    base_table:
+      database: TASTY_BYTES
+      schema: HARMONIZED
+      table: SALES_HAMBURG_DT
+    time_dimensions:
+      - name: ORDER_DATE
+        expr: ORDER_DATE
+        data_type: TIMESTAMP_NTZ
+        description: Calendar date of the sales (stored as a midnight timestamp). Use for daily, weekly, or monthly trends.
+        synonyms: [sales date, date, day]
+    facts:
+      - name: DAILY_SALES
+        expr: DAILY_SALES
+        data_type: NUMBER(38,4)
+        description: Total sales revenue for Hamburg on the given day.
+        synonyms: [revenue, sales amount, daily revenue]
+      - name: NUM_ORDERS
+        expr: NUM_ORDERS
+        data_type: NUMBER(18,0)
+        description: Number of orders placed in Hamburg on the given day.
+        synonyms: [order count, orders, number of orders]
+    metrics:
+      - name: TOTAL_SALES
+        expr: SUM(DAILY_SALES)
+        description: Sum of daily Hamburg sales revenue over the selected period.
+        synonyms: [total revenue]
+      - name: TOTAL_ORDERS
+        expr: SUM(NUM_ORDERS)
+        description: Sum of Hamburg orders over the selected period.
+        synonyms: [total order count]
+      - name: AVG_DAILY_SALES
+        expr: AVG(DAILY_SALES)
+        description: Average daily Hamburg sales revenue over the selected period.
+  - name: WEATHER_HAMBURG
+    description: One row per day of observed weather in Hamburg, Germany. DATE_VALID_STD is unique.
+    base_table:
+      database: TASTY_BYTES
+      schema: HARMONIZED
+      table: WEATHER_HAMBURG_DT
+    primary_key:
+      columns: [DATE_VALID_STD]
+    time_dimensions:
+      - name: DATE_VALID_STD
+        expr: DATE_VALID_STD
+        data_type: DATE
+        description: Calendar date the weather observation applies to.
+        synonyms: [weather date]
+    facts:
+      - name: AVG_TEMPERATURE_CELSIUS
+        expr: AVG_TEMPERATURE_CELSIUS
+        data_type: NUMBER(35,4)
+        description: Average air temperature in Hamburg for the day, in degrees Celsius.
+        synonyms: [temperature, temp]
+      - name: AVG_PRECIPITATION_MM
+        expr: AVG_PRECIPITATION_MM
+        data_type: NUMBER(35,4)
+        description: Average precipitation in Hamburg for the day, in millimeters.
+        synonyms: [precipitation, rain, rainfall]
+      - name: MAX_WIND_SPEED_MPH
+        expr: MAX_WIND_SPEED_MPH
+        data_type: NUMBER(38,1)
+        description: Maximum wind speed recorded in Hamburg for the day, in miles per hour.
+        synonyms: [wind speed, wind]
+    metrics:
+      - name: AVERAGE_TEMPERATURE
+        expr: AVG(AVG_TEMPERATURE_CELSIUS)
+        description: Average daily temperature in Celsius over the selected period.
+      - name: AVERAGE_PRECIPITATION
+        expr: AVG(AVG_PRECIPITATION_MM)
+        description: Average daily precipitation in millimeters over the selected period.
+      - name: PEAK_WIND_SPEED
+        expr: MAX(MAX_WIND_SPEED_MPH)
+        description: Highest daily maximum wind speed in mph over the selected period.
+relationships:
+  - name: SALES_TO_WEATHER
+    left_table: SALES_HAMBURG
+    right_table: WEATHER_HAMBURG
+    relationship_columns:
+      - left_column: ORDER_DATE
+        right_column: DATE_VALID_STD
+    join_type: left_outer
+    relationship_type: many_to_one

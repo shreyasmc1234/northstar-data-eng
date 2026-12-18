@@ -1,0 +1,7 @@
+version: 1
+artifacts:
+  - path: ../Untitled.sv.yaml
+    type: semantic_view
+    targets:
+      default:
+        object: TASTY_BYTES.ANALYTICS.HAMBURG_INSIGHTS_SV
